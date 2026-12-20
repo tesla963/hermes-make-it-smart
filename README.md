@@ -127,6 +127,9 @@ The names behind all of this — the tag language (**LSI**, *lenguaje de síntes
 intencionalidad*) and the filter that navigates it (**FVC**, *facetado por vecindario de
 co-ocurrencias*) — are defined in [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 
+Why the language exists at all — the condensed title, the loop that teaches it, and the
+wine cellar it asks for — is in [`docs/PURPOSE.md`](docs/PURPOSE.md).
+
 ## Install
 
 [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) — the order that matters: back up,
