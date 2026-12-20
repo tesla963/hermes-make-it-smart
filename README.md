@@ -124,8 +124,8 @@ complete idea, if each field answers exactly one question.**
 The full rules live in [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
 
 The names behind all of this — the tag language (**LSI**, *lenguaje de síntesis de
-intencionalidad*) and the filter that navigates it (**FIC**, *facetado inclusivo por
-co-ocurrencia*) — are defined in [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
+intencionalidad*) and the filter that navigates it (**FVC**, *facetado por vecindario de
+co-ocurrencias*) — are defined in [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 
 ## Install
 

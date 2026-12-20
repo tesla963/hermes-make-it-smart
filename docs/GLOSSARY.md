@@ -5,56 +5,86 @@ documentation (and the catalog reviewer) from reading a claim into a word that i
 
 | Concept | Español (canonical) | English (descriptive) | Abbrev. | Never call it |
 |---|---|---|---|---|
-| the navigation / filter technique | **Facetado inclusivo por co-ocurrencia** | inclusive co-occurrence faceting | **FIC** | "semantic search", "AI filter", "recommender", "smart search" |
+| the navigation / filter technique | **Facetado por vecindario de co-ocurrencias** | co-occurrence neighborhood faceting | **FVC** | "semantic search", "AI filter", "recommender", "smart search" |
 | the tag language it navigates | **Lenguaje de síntesis de intencionalidad** | intentionality-synthesis language | **LSI** | "folksonomy", "keywords", "tags" (alone) |
 | the working metaphor (chat / UI only) | **paraguas** | umbrella | — | never as the technical name |
 
 The **abbreviation is for code and chat only**; in prose the full Spanish name is written
-out. Acronyms collide (FIC/ICF/ECO all exist somewhere), the full phrase does not.
+out. Acronyms collide (FVC, ICF, ECO all exist somewhere), the full phrase does not. Do not
+shorten it to "vecindario" alone: in search engines a *neighborhood facet* is a **geographic**
+facet (hotels by barrio). Always the full phrase: *vecindario de co-ocurrencias*.
+
+> **Retired name.** This technique was first called *facetado inclusivo por co-ocurrencia
+> (FIC)*. It was renamed because in the search industry *inclusive facet* means **OR**
+> (disjunctive selection), which is not what happens here. The word "inclusive" is no
+> longer part of the name or of the definition.
 
 ---
 
-## 1. Facetado inclusivo por co-ocurrencia (FIC)
+## 1. Facetado por vecindario de co-ocurrencias (FVC)
 
 **Definition.** A faceted navigation over an archive whose items carry several tags, in
-which the list of tag values is **regenerated from the co-occurring tags of the current
-selection** instead of being filtered from the global vocabulary, and every value carries
-its count **inside the current set**.
+which the **domain of values of the facet is not the vocabulary but the co-occurrence
+neighbourhood of the current selection**, recomputed at every step, with each value's count
+taken inside the current result set.
 
-### 1.1 The three mechanical rules
+### 1.1 Formal definition
 
-1. **The facet is rebuilt, not filtered.** Selecting a tag replaces the list with the tags
-   that co-occur with it in at least one item. A tag that does not co-occur is not shown
-   dimmed, not shown at zero — it is not in the list.
-2. **Counts are always inside the current set.** Each row says how many items the
-   selection would have if that tag were added next. This is the property that removes the
-   "I clicked and got zero" dead end.
-3. **Intersection applies to the result set, not to the navigation space.** Adding a second
-   tag narrows the items (AND), while the *space of tags* widens: the first click exposes a
-   neighbourhood (the umbrella), the sequence narrows the items (the funnel). Both at once.
+```
+A            the archive (sessions, bookmarks, notes)
+T            the tag vocabulary
+tags(x) ⊆ T  the tags of item x
+S ⊆ T        the current selection (0..N tags)
 
-`co(A, B, S) = |{ x ∈ S : A ∈ tags(x) ∧ B ∈ tags(x) }|` — the count is a function of the
-current set, so it is computable and falsifiable: a count that does not match the items is
-a bug, not an interpretation.
+R(S) = { x ∈ A : S ⊆ tags(x) }                     the result set
+N(S) = { t ∈ T : R(S ∪ {t}) ≠ ∅ }                  the NEIGHBOURHOOD of S — the facet's domain
+c_S(t) = | { x ∈ R(S) : t ∈ tags(x) } | = | R(S ∪ {t}) |   the count in row t
+```
 
-### 1.2 What "inclusive" means here (and what it does not)
+The facet is the function `S ↦ N(S)`. Three immediate facts: `N(∅) = T` (nothing selected,
+the whole vocabulary is shown); `N(S)` is a subset of `T`, in general strictly smaller
+(measured on a real vault: 573 → 244 → 60); and `c_S(t) ≥ 1` for every t shown.
 
-In the search industry *inclusive facet* usually means **OR** — several selected values of
-one facet are unioned. **That is not what it means here** and must be said wherever the term
-appears: here *inclusive* refers to the **tag space opening to the neighbourhood of the
-active tag**. Result sets still intersect. Anyone reading "inclusive" as "OR" will misread
-the behaviour by design.
+### 1.2 The three lemmas (what makes the name accountable)
 
-### 1.3 What it is not
+| Lemma | Statement | What it guarantees on screen |
+|---|---|---|
+| **Safe count** | `∀ t ∈ N(S): c_S(t) = c_{S∪{t}}(t) ≥ 1` | The number in the row is exactly what you get when you click it: a dead end cannot exist |
+| **Neighbourhood monotonicity** | `S ⊆ S' ⇒ N(S') ⊆ N(S)` | As the selection accumulates the list shrinks with it — the umbrella closes as a funnel over the *list* too |
+| **Containment** | `R(S) ≠ ∅ ⇒ S ⊆ N(S)` | The active chips stay inside the facet; nothing disappears under the user's feet |
+
+All three were checked against the definition on 3 000 random archives (every sampled archive
+holds). The first one is the one that matters: it is a theorem, not a promise.
+
+### 1.3 The neighbourhood is conjunctive (this is what separates it from "related tags")
+
+`N(S) ≠ ∩_{s∈S} N_pair(s)`. The pairwise neighbourhoods are larger: a tag `t` can co-occur
+with `s₁` in one item and with `s₂` in another without ever sharing an item with both.
+A *related tags* panel offers exactly that over-approximation. FVC requires an item that
+contains **S whole plus t**: `t ∈ N(S) ⟺ ∃ x ∈ A : S ∪ {t} ⊆ tags(x)`.
+
+### 1.4 What it is not
 
 - **Not semantic.** No embedding, no language model, no vector of meaning: co-occurrence is
-  a count of pairs. The meaning lives in the tags the owner assigns (see LSI), not in the
+  a count of items. The meaning lives in the tags the owner assigns (see LSI), not in the
   algorithm.
 - **No ranking model, no recommendation, no clustering, no graph** (yet).
 - **Not a plain filter.** The filter is the effect on the result set; the technique is about
   how the vocabulary one is choosing from is regenerated.
 
-### 1.4 Prior art (credit where it is due, honesty about what is new)
+### 1.5 Against the neighbours (the one-line answer to a sceptic reviewer)
+
+| System | Domain of values of the facet | Count | On click |
+|---|---|---|---|
+| standard faceting | `T`, fixed | inside the result set | AND; can hit 0 |
+| disjunctive facet (e-commerce) | `T`, fixed (to keep options comparable) | inside the result set | AND; other values remain, at 0 / dimmed |
+| related tags (Flickr / Delicious) | pairwise neighbourhood of **one** tag | global or pairwise | does not compose a selection; a side suggestion |
+| **FVC** | `N(S)` **regenerated**, conjunctive | inside the current set, per row | AND, **never 0** by construction |
+
+> "It is the facet whose domain of values is a function of the selection instead of the
+> vocabulary."
+
+### 1.6 Prior art (credit where it is due, honesty about what is new)
 
 Words and parts that already exist in the literature:
 
@@ -72,21 +102,26 @@ Words and parts that already exist in the literature:
 
 What is **not** found published, and is this project's own:
 
-- the facet list **regenerated from co-occurrence** (not filtered from the global vocabulary,
-  no zero-count rows, no dimmed options);
+- the facet whose **value domain is the co-occurrence neighbourhood of the selection**
+  (`S ↦ N(S)`), regenerated at each step — not `T` filtered, no zero-count rows, no dimmed
+  options;
+- the **conjunctive** neighbourhood (an item must carry the whole selection plus the
+  candidate) rather than the pairwise *related tags* list;
 - **one single facet** of tags whose dimension emerges from co-occurrence rather than being
   declared (no colour/brand/size split);
 - the tags encode **meaning, intention and action** over a session title or a bookmark —
   the metadata model (LSI below) applied to session/bookmark archives;
 - the dual grouping **Categorías | Cantidad** over a co-occurrence-faceted list, with
-  text search operating inside the already-faceted list.
+  text search operating inside the already-faceted list;
+- the word *vecindario* as the name of the facet domain (no established term: a
+  "neighborhood facet" in the industry is a geographic one).
 
-### 1.5 Reference implementation
+### 1.7 Reference implementation
 
 Logseq Navigator plugin (vault facet): selecting a tag re-facets the list, chips accumulate
 with `×`, text search filters inside the faceted list, and Clear releases everything.
-Measured there on a vault of 573 tags: one tag → 402 notes and 243 co-occurring tags;
-adding a second → 53 notes and a list of 60 tags (2 selected + 58 co-occurring).
+Measured there on a vault of 573 tags: one tag → 402 notes and 244 rows of neighbourhood;
+adding a second → 53 notes and 60 rows (2 selected + 58 co-occurring).
 
 The same engine is to be applied to the **bookmarks** and **sessions** windows of this
 plugin (see `docs/FILTER-ALIGNMENT.md` for the current filter alignment).
@@ -106,27 +141,28 @@ NNN [Categoría] [Sujeto] MMM [Subcategoría] Tema
   is about), *intention* (what was wanted), *action* (what was done or is next).
 - **Synthesis** — the canonical title is rebuilt from those tags; the original text is the
   description, not the identity. The axes (`iq0…iq9`) are the slots of the grammar.
-- **FIC is how that language is navigated**: co-occurrence is the grammar's collocation —
+- **FVC is how that language is navigated**: co-occurrence is the grammar's collocation —
   which words go together in practice — so the facet is the dictionary of what can follow.
 
 | Term | Role |
 |---|---|
 | LSI | the language: what the tags mean and how the title is synthesized from them |
-| FIC | the technique: how that language is navigated and filtered without a 400-row list |
+| FVC | the technique: how that language is navigated and filtered without a 400-row list |
 
 ---
 
 ## 3. Naming rules this name follows
 
 1. **Describe the mechanism, not a metaphor or a goal.** "Umbrella" stays a nickname; a
-   metaphor does not say how anything works.
-2. **Every claim is testable.** Co-occurrence is a countable function; the counts can be
-   checked against the items.
+   metaphor does not say how anything works. "Vecindario" does: it is `N(S)`.
+2. **Every claim is testable.** `N(S)` and `c_S(t)` are computable; the three lemmas can be
+   checked against the data.
 3. **Say nothing that is not implemented.** No "semantic", no "intelligent", no "AI", no
    "recommender" until there is one.
-4. **Redefine the ambiguous word at first use.** "Inclusive" means neighbourhood here, not OR.
+4. **Do not use a word that already means the opposite elsewhere.** That is why "inclusive"
+   was dropped: in the industry it means OR.
 5. **Search for collisions before presenting it as new.** The words appear in ECO (2010)
-   and in US11977570B2; the combination described in 1.4 is what is claimed, no more.
+   and in US11977570B2; the combination described in 1.6 is what is claimed, no more.
 6. **A name is not filed anywhere.** There is no registry for algorithm names: it is fixed by
    the documented use (this file, the commit history) — a Zenodo/arXiv note would add a
    citable date if ever needed; a trademark is a commercial matter, not a technical one.
